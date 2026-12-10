@@ -90,9 +90,9 @@ typedef struct
 /*
  * SPI related status flag masks definitions
  */
-#define SPI_TXE_FLAG_MASK    ( 1 << SPI_SR_TXE)
-#define SPI_RXNE_FLAG_MASK   ( 1 << SPI_SR_RXNE)
-#define SPI_BUSY_FLAG_MASK   ( 1 << SPI_SR_BSY)
+#define SPI_TXE_FLAG_MASK    (1 << SPI_SR_TXE)
+#define SPI_RXNE_FLAG_MASK   (1 << SPI_SR_RXNE)
+#define SPI_BUSY_FLAG_MASK   (1 << SPI_SR_BSY)
 
 /******************************************************************************************
  *								APIs supported by this driver

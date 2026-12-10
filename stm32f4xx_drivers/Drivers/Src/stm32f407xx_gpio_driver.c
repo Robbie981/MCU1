@@ -78,7 +78,7 @@ void GPIO_PeriClockControl(GPIO_RegDef_t *pGPIOx, uint8_t EnorDi)
 }
 
 /*
- * Init and De-init
+ * Init and De-init a single GPIO pin
  */
 void GPIO_Init(GPIO_Handle_t *pGPIOHandle)
 {
@@ -90,10 +90,9 @@ void GPIO_Init(GPIO_Handle_t *pGPIOHandle)
 	// 1. Set the GPIO pin mode
 	if (pGPIOHandle->GPIO_PinConfig.GPIO_PinMode <= GPIO_MODE_ANALOG) // non interrupt pin modes
 	{
-		// non-interrupt modes
 		temp = pGPIOHandle->GPIO_PinConfig.GPIO_PinMode << (2 * pGPIOHandle->GPIO_PinConfig.GPIO_PinNumber);
-		//clearing, creating something like 0000000110000000 then flip it to 1111111001111111, then AND it with the register to clear desired bits
-		pGPIOHandle->pGPIOx->MODER &= ~(0x3 << 2 * pGPIOHandle->GPIO_PinConfig.GPIO_PinNumber); // clearing
+		// first clear the 2 bits for the specific pin number in MODER
+		pGPIOHandle->pGPIOx->MODER &= ~(0x3 << 2 * pGPIOHandle->GPIO_PinConfig.GPIO_PinNumber);
 		// after clearing, set the pin mode using the temp variable which has the config value we want
 		pGPIOHandle->pGPIOx->MODER |= temp; //setting
 
@@ -102,7 +101,7 @@ void GPIO_Init(GPIO_Handle_t *pGPIOHandle)
 		{
 			//configure the alt function registers.
 			uint8_t temp1 = pGPIOHandle->GPIO_PinConfig.GPIO_PinNumber / 8;  // determines whether we write to upper or lower AFR register
-			uint8_t temp2 = pGPIOHandle->GPIO_PinConfig.GPIO_PinNumber  % 8; // dtermines which pin we write to within the right AFR regsiter
+			uint8_t temp2 = pGPIOHandle->GPIO_PinConfig.GPIO_PinNumber  % 8; // determines which pin we write to within the right AFR regsiter (basically a relative pin number variable)
 			pGPIOHandle->pGPIOx->AFR[temp1] &= ~(0xF << ( 4 * temp2 ) ); //clearing
 			pGPIOHandle->pGPIOx->AFR[temp1] |= (pGPIOHandle->GPIO_PinConfig.GPIO_PinAltFunMode << ( 4 * temp2 ) );
 		}

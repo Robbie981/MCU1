@@ -6,6 +6,7 @@
  */
 #include "stm32f407xx_spi_driver.h"
 #include <stdint.h>
+#include <string.h>
 
 
 void SPI_PeriClockControl(SPI_RegDef_t *pSPIx, uint8_t EnorDi)
@@ -54,7 +55,7 @@ void SPI_Init(SPI_Handle_t *pSPIHandle)
 {
 	SPI_PeriClockControl(pSPIHandle->pSPIx, ENABLE);
 
-	uint32_t temp_reg = 0;  // temp var for CR1 register (control register 1)
+	uint32_t temp_reg = 0;  // 4 byte temp var for CR1 register (control register 1)
 
     // Device Mode
 	temp_reg |= pSPIHandle->SPIConfig.SPI_DeviceMode << SPI_CR1_MSTR;
@@ -107,7 +108,7 @@ void SPI_DeInit(SPI_RegDef_t *pSPIx)
 // Returns 1 or 0 basically
 uint8_t SPI_GetFlagStatus(SPI_RegDef_t *pSPIx, uint32_t FlagMask)
 {
-    if (pSPIx->SR & FlagMask)
+    if (pSPIx->SR & FlagMask) // read bit defined by FlagMask of status register
     {
         return FLAG_SET;
     }
@@ -133,14 +134,16 @@ void SPI_SendData(SPI_RegDef_t *pSPIx, uint8_t *pTxBuffer, uint32_t Len)
 {
     while (Len > 0)
     {
-        // Poll until transmit buffer is empty before continuing (TXE is SET)
+        // Poll until transmit buffer is empty before continuing (TXE=1 when empty)
         while (SPI_GetFlagStatus(pSPIx, SPI_TXE_FLAG_MASK) == FLAG_RESET);
 
         // Check DFF
         if (pSPIx->CR1 & (1 << SPI_CR1_DFF)) // 16 bit DFF
         {
-            // Load data into data register
-            pSPIx->DR = *((uint16_t*)pTxBuffer);
+            // Load blocks of 16 bit data into variable with memcpy to avoid strict aliasing issue
+            uint16_t data;
+            memcpy(&data, pTxBuffer, sizeof(data));
+            pSPIx->DR = data;
             // decrement Len by 2 bytes
             Len = Len - 2;
             // increment buffer pointer by 2 bytes
@@ -148,9 +151,82 @@ void SPI_SendData(SPI_RegDef_t *pSPIx, uint8_t *pTxBuffer, uint32_t Len)
         }
         else // 8 bit DFF
         {
-            pSPIx->DR = *pTxBuffer;
+            uint8_t data = *pTxBuffer;
+            pSPIx->DR = data;
             Len--;
             pTxBuffer++;
         }
     }
+}
+
+/*********************************************************************
+ * @fn      		  - SPI_ReceiveData
+ *
+ * @brief             -
+ *
+ * @param[in]         - pSPIx: pointer to base address of SPIx peripheral
+ * @param[in]         - pRxBuffer: pointer to buffer for recieve data
+ * @param[in]         - Len: length of data to recieve in bytes
+ *
+ * @return            -
+ *
+
+ */
+void SPI_ReceiveData(SPI_RegDef_t *pSPIx, uint8_t *pRxBuffer, uint32_t Len)
+{
+    while (Len > 0)
+    {
+        // Poll until recieve buffer is non-empty before continuing (RXNE=1 when not empty)
+        while (SPI_GetFlagStatus(pSPIx, SPI_RXNE_FLAG_MASK) == FLAG_RESET);
+
+        // Check DFF
+        if (pSPIx->CR1 & (1 << SPI_CR1_DFF)) // 16 bit DFF
+        {
+            uint16_t data = pSPIx->DR;
+            memcpy(pRxBuffer, &data, sizeof(data));
+            Len -= 2;
+            pRxBuffer += 2;
+        }
+        else // 8 bit dff
+        {
+            *pRxBuffer = pSPIx->DR;
+            Len --;
+            pRxBuffer ++;
+        }
+    }
+}
+
+void SPI_PeripheralControl(SPI_RegDef_t *pSPIx, uint8_t EnOrDi)
+{
+    // Turns ON/OFF SPE bit which is the SPI enable bit, literally just turns on and off SPI interface
+    if (EnOrDi == ENABLE)
+    {
+        pSPIx->CR1 |= (1 << SPI_CR1_SPE);
+    }
+    else 
+    {
+        pSPIx->CR1 &= ~(1 << SPI_CR1_SPE);
+    }
+}
+
+void  SPI_SSIConfig(SPI_RegDef_t *pSPIx, uint8_t EnOrDi)
+{
+	if(EnOrDi == ENABLE)
+	{
+		pSPIx->CR1 |=  (1 << SPI_CR1_SSI);
+	}else
+	{
+		pSPIx->CR1 &=  ~(1 << SPI_CR1_SSI);
+	}
+}
+
+void  SPI_SSOEConfig(SPI_RegDef_t *pSPIx, uint8_t EnOrDi)
+{
+	if(EnOrDi == ENABLE)
+	{
+		pSPIx->CR2 |=  (1 << SPI_CR2_SSOE);
+	}else
+	{
+		pSPIx->CR2 &=  ~(1 << SPI_CR2_SSOE);
+	}
 }

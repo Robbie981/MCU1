@@ -132,7 +132,7 @@
  */
 
  /*
- * peripheral register definition structure for GPIOx (stuff you can configure/read on a GPIO port)
+ * peripheral register definition structure for GPIOx (1 GPIO port group contains 16 pins)
  */
 typedef struct
 {
@@ -220,7 +220,7 @@ typedef struct
  } SYSCFG_RegDef_t ;
 
  /*
- * peripheral register definition structure for SPI
+ * peripheral register definition structure for SPIx peripheral
  */
 typedef struct
 {
@@ -398,10 +398,10 @@ typedef struct
 
 
 /*
- * Bit position definitions SPI_SR
+ * Bit position definitions SPI_SR (status register)
  */
 #define SPI_SR_RXNE						0
-#define SPI_SR_TXE				 		1
+#define SPI_SR_TXE				 		1 // tx buffer empty or not, READ ONLY
 #define SPI_SR_CHSIDE				 	2
 #define SPI_SR_UDR					 	3
 #define SPI_SR_CRCERR				 	4
